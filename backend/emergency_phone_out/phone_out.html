@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>『聲』臨其『靜』— 手機應急播音輸出</title>
+  <style>
+    :root {
+      --bg: #0B101E;
+      --surface: #0F172A;
+      --card: #111827;
+      --border: #1E293B;
+      --border-strong: #334155;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --cyan: #38BDF8;
+      --green: #22C55E;
+      --amber: #F59E0B;
+      --red: #EF4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px 14px 36px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid var(--border-strong);
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+    }
+
+    .badge.ok {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ADE80;
+    }
+
+    .badge.warn {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.16);
+      color: #FBBF24;
+    }
+
+    .badge.err {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.16);
+      color: #F87171;
+    }
+
+    .alert {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #FDE68A;
+    }
+
+    .alert strong {
+      color: #FBBF24;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .main-btn {
+      width: 100%;
+      min-height: 56px;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, #0284C7, #0EA5E9);
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.25);
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .main-btn:active {
+      transform: scale(0.98);
+    }
+
+    .main-btn.active {
+      background: linear-gradient(135deg, #DC2626, #EF4444);
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.28);
+    }
+
+    .level-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .level-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .level-track {
+      height: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .level-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      border-radius: 999px;
+      transition: width 0.05s linear;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: #CBD5E1;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      height: 24px;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .seg-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: #CBD5E1;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--cyan);
+    }
+
+    .mode-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mode-btn {
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: #CBD5E1;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-btn.bypass.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--cyan);
+    }
+
+    .mode-btn.ai.active {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ADE80;
+    }
+
+    .mode-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .metric-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      margin-top: 2px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footer-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      padding-top: 2px;
+    }
+
+    #modeFeedback {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    #modeFeedback.err {
+      color: #F87171;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title-group">
+        <h1>『聲』臨其『靜』應急播音</h1>
+        <p>PCM5102A 燒毀暫代方案・ESP32-S3 → 筆電 AI → 手機</p>
+      </div>
+      <span id="audioBadge" class="badge">待命中</span>
+    </div>
+
+    <div class="alert">
+      <strong>安全與防嘯叫提醒：</strong>
+      1. 請先將燒毀的 <strong>PCM5102A 從 3V3 / GND 物理拔除</strong>，避免短路拉垮電源。<br />
+      2. 建議<strong>配戴耳機</strong>，若使用手機喇叭請遠離 ESP32 的 INMP441 麥克風以防回授嘯叫。
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>即時音訊播放（16kHz / 16-bit Mono PCM）</span>
+        <span id="pktRate" style="font-size:11.5px;color:#94A3B8;font-weight:600;">0 pkt/s</span>
+      </div>
+
+      <button id="toggleBtn" class="main-btn" type="button">▶ 開始從手機收聽</button>
+
+      <div class="level-wrap">
+        <div class="level-label">
+          <span>手機輸出音量表</span>
+          <span id="levelPct">0%</span>
+        </div>
+        <div class="level-track">
+          <div id="levelFill" class="level-fill"></div>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label for="gainSlider">
+          <span>輸出增益（軟體音量）</span>
+          <span id="gainVal">100%</span>
+        </label>
+        <input id="gainSlider" type="range" min="0" max="250" step="5" value="100" />
+      </div>
+
+      <div class="control-row">
+        <label>
+          <span>抖動緩衝（越低延遲越小，越高越穩定）</span>
+          <span id="jitterLabel">50 ms</span>
+        </label>
+        <div class="seg-group">
+          <button class="seg-btn" type="button" data-lead="0.03">低 30ms</button>
+          <button class="seg-btn active" type="button" data-lead="0.05">預設 50ms</button>
+          <button class="seg-btn" type="button" data-lead="0.08">穩 80ms</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>系統狀態與模式切換</span>
+        <span id="espBadge" class="badge">ESP32 未連線</span>
+      </div>
+
+      <div class="mode-group">
+        <button id="btnBypass" class="mode-btn bypass active" type="button">原音直通 Bypass</button>
+        <button id="btnAi" class="mode-btn ai" type="button">AI 聲紋降噪</button>
+      </div>
+      <div id="modeFeedback">透過既有 /ws/v1/app 同步狀態，切換不會影響原本後端與 ESP32。</div>
+
+      <div class="level-wrap">
+        <div class="level-label">
+          <span>目標語者相似度（超過門檻才放行）</span>
+          <span id="simPct">0%</span>
+        </div>
+        <div class="level-track">
+          <div id="simFill" class="level-fill" style="background:#64748B;"></div>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label for="simSlider">
+          <span>濾人聲嚴格度（下限門檻 / 上限滿格）</span>
+          <span id="simThreshVal">28% / 42%</span>
+        </label>
+        <div class="seg-group">
+          <button class="seg-btn thresh-btn" type="button" data-low="0.22" data-high="0.36">寬鬆 22%</button>
+          <button class="seg-btn thresh-btn active" type="button" data-low="0.28" data-high="0.42">標準 28%</button>
+          <button class="seg-btn thresh-btn" type="button" data-low="0.36" data-high="0.50">嚴格 36%</button>
+        </div>
+        <input id="simSlider" type="range" min="15" max="65" step="1" value="28" />
+        <div style="font-size:11.5px;color:#94A3B8;">
+          看上方相似度：旁人講話若到 30%，就把門檻拉到 33%～38%（高於旁人、低於自己）。
+        </div>
+      </div>
+
+      <div class="control-row" style="border-top:1px solid #1E293B;padding-top:10px;">
+        <button id="btnEspEnroll" class="mode-btn bypass" type="button" style="width:100%;">
+          用 ESP32 麥克風錄製聲紋（6 秒）
+        </button>
+        <div class="level-track" style="height:8px;">
+          <div id="enrollFill" class="level-fill" style="background:linear-gradient(90deg,#38BDF8,#22C55E);"></div>
+        </div>
+        <div id="enrollFeedback" style="font-size:12px;color:#94A3B8;">
+          改用 ESP32 的 INMP441 直接錄聲紋，可消除手機麥克風音色落差、明顯拉開與旁人的相似度。
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric-box">
+          <div class="metric-label">目前模式</div>
+          <div id="mMode" class="metric-val">--</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">聲紋註冊</div>
+          <div id="mEnrolled" class="metric-val">--</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">ΔSNR 提升</div>
+          <div id="mSnr" class="metric-val">-- dB</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">推論延遲</div>
+          <div id="mInf" class="metric-val">-- ms</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">累計接收封包</div>
+          <div id="mPkts" class="metric-val">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">音訊通道狀態</div>
+          <div id="mCtx" class="metric-val">未啟動</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      iPhone 請勿切到靜音模式或鎖定螢幕；Android / iOS 均支援直接透過 HTTP 區域網收聽。
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SAMPLE_RATE = 16000;
+      const MAX_DRIFT_SEC = 0.25;
+      const RECONNECT_AUDIO_MS = 1500;
+      const RECONNECT_APP_MS = 2000;
+
+      const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsBase = `${wsProto}//${window.location.host}`;
+
+      const toggleBtn = document.getElementById("toggleBtn");
+      const audioBadge = document.getElementById("audioBadge");
+      const espBadge = document.getElementById("espBadge");
+      const pktRateEl = document.getElementById("pktRate");
+      const levelFill = document.getElementById("levelFill");
+      const levelPct = document.getElementById("levelPct");
+      const gainSlider = document.getElementById("gainSlider");
+      const gainVal = document.getElementById("gainVal");
+      const jitterLabel = document.getElementById("jitterLabel");
+      const btnBypass = document.getElementById("btnBypass");
+      const btnAi = document.getElementById("btnAi");
+      const modeFeedback = document.getElementById("modeFeedback");
+
+      const mMode = document.getElementById("mMode");
+      const mEnrolled = document.getElementById("mEnrolled");
+      const mSnr = document.getElementById("mSnr");
+      const mInf = document.getElementById("mInf");
+      const mPkts = document.getElementById("mPkts");
+      const mCtx = document.getElementById("mCtx");
+      const simPct = document.getElementById("simPct");
+      const simFill = document.getElementById("simFill");
+      const simSlider = document.getElementById("simSlider");
+      const simThreshVal = document.getElementById("simThreshVal");
+      const btnEspEnroll = document.getElementById("btnEspEnroll");
+      const enrollFill = document.getElementById("enrollFill");
+      const enrollFeedback = document.getElementById("enrollFeedback");
+
+      let currentSimLow = 0.28;
+      let currentSimHigh = 0.42;
+      let simDebounceTimer = null;
+      let enrollPollTimer = null;
+      let espConnected = false;
+
+      let listening = false;
+      let audioCtx = null;
+      let gainNode = null;
+      let nextPlayTime = 0;
+      let targetLeadSec = 0.05;
+
+      let audioWs = null;
+      let audioReconnectTimer = null;
+      let appWs = null;
+      let appReconnectTimer = null;
+      let wakeLock = null;
+
+      let totalPackets = 0;
+      let windowPackets = 0;
+      let isEnrolled = false;
+
+      function setBadge(el, text, cls) {
+        el.textContent = text;
+        el.className = "badge" + (cls ? " " + cls : "");
+      }
+
+      function unlockAudioContextSync() {
+        // 必須在使用者點擊手勢內「同步」建立與解鎖 AudioContext（不可 await），否則 iOS Safari 會靜音
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          throw new Error("此瀏覽器不支援 Web Audio API");
+        }
+        if (!audioCtx || audioCtx.state === "closed") {
+          // 不強制指定 sampleRate，沿用裝置硬體預設取樣率以相容 iPhone Safari
+          audioCtx = new AudioCtx();
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = Number(gainSlider.value) / 100;
+          gainNode.connect(audioCtx.destination);
+          nextPlayTime = 0;
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        // 立即播放 1 個靜音樣本以解鎖 iOS Safari 硬體音訊管線
+        const silentBuf = audioCtx.createBuffer(1, 1, SAMPLE_RATE);
+        const src = audioCtx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(gainNode);
+        src.start(0);
+        mCtx.textContent = audioCtx.state || "running";
+      }
+
+      async function requestWakeLock() {
+        try {
+          if ("wakeLock" in navigator && navigator.wakeLock && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request("screen");
+            wakeLock.addEventListener("release", () => {
+              wakeLock = null;
+            });
+          }
+        } catch (_) {
+          // HTTP 或不支援 Wake Lock 的瀏覽器安全略過
+        }
+      }
+
+      function releaseWakeLock() {
+        if (wakeLock) {
+          try {
+            wakeLock.release().catch(() => {});
+          } catch (_) {}
+          wakeLock = null;
+        }
+      }
+
+      function playPcmFrame(arrayBuffer) {
+        if (!listening || !audioCtx || !gainNode || arrayBuffer.byteLength < 2) {
+          return;
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        mCtx.textContent = audioCtx.state;
+
+        const view = new DataView(arrayBuffer);
+        const sampleCount = Math.floor(arrayBuffer.byteLength / 2);
+        const samples = new Float32Array(sampleCount);
+        let sumSq = 0;
+        for (let i = 0; i < sampleCount; i++) {
+          const s = view.getInt16(i * 2, true) / 32768.0;
+          samples[i] = s;
+          sumSq += s * s;
+        }
+
+        const rms = Math.sqrt(sumSq / sampleCount);
+        const pct = Math.min(100, Math.round(rms * 380));
+        levelFill.style.width = pct + "%";
+        levelPct.textContent = pct + "%";
+
+        const audioBuf = audioCtx.createBuffer(1, sampleCount, SAMPLE_RATE);
+        audioBuf.getChannelData(0).set(samples);
+
+        const source = audioCtx.createBufferSource();
+        source.buffer = audioBuf;
+        source.connect(gainNode);
+
+        const now = audioCtx.currentTime;
+        if (nextPlayTime < now + 0.005 || nextPlayTime > now + MAX_DRIFT_SEC) {
+          nextPlayTime = now + targetLeadSec;
+        }
+        source.start(nextPlayTime);
+        nextPlayTime += sampleCount / SAMPLE_RATE;
+
+        const frameUnits = Math.max(1, Math.round(arrayBuffer.byteLength / 640));
+        totalPackets += frameUnits;
+        windowPackets += frameUnits;
+        mPkts.textContent = String(totalPackets);
+      }
+
+      function connectAudioWs() {
+        if (!listening) return;
+        if (audioReconnectTimer) {
+          clearTimeout(audioReconnectTimer);
+          audioReconnectTimer = null;
+        }
+        if (audioWs) {
+          try { audioWs.close(); } catch (_) {}
+          audioWs = null;
+        }
+
+        setBadge(audioBadge, "連線中...", "warn");
+        const ws = new WebSocket(`${wsBase}/ws/v1/emergency/phone-out`);
+        ws.binaryType = "arraybuffer";
+        audioWs = ws;
+
+        ws.onopen = () => {
+          if (!listening || audioWs !== ws) return;
+          nextPlayTime = 0;
+          setBadge(audioBadge, "收聽中", "ok");
+        };
+
+        ws.onmessage = (evt) => {
+          if (evt.data instanceof ArrayBuffer) {
+            playPcmFrame(evt.data);
+          }
+        };
+
+        ws.onerror = () => {
+          if (audioWs === ws && listening) {
+            setBadge(audioBadge, "連線異常", "err");
+          }
+        };
+
+        ws.onclose = () => {
+          if (audioWs !== ws) return;
+          audioWs = null;
+          if (listening) {
+            setBadge(audioBadge, "重連中...", "warn");
+            audioReconnectTimer = setTimeout(connectAudioWs, RECONNECT_AUDIO_MS);
+          }
+        };
+      }
+
+      function startListening() {
+        try {
+          unlockAudioContextSync();
+        } catch (err) {
+          setBadge(audioBadge, "不支援", "err");
+          modeFeedback.textContent = err.message;
+          modeFeedback.className = "err";
+          return;
+        }
+
+        listening = true;
+        totalPackets = 0;
+        windowPackets = 0;
+        mPkts.textContent = "0";
+        toggleBtn.textContent = "■ 停止手機收聽";
+        toggleBtn.classList.add("active");
+        requestWakeLock();
+        connectAudioWs();
+      }
+
+      function stopListening() {
+        listening = false;
+        if (audioReconnectTimer) {
+          clearTimeout(audioReconnectTimer);
+          audioReconnectTimer = null;
+        }
+        if (audioWs) {
+          try { audioWs.close(); } catch (_) {}
+          audioWs = null;
+        }
+        releaseWakeLock();
+        nextPlayTime = 0;
+        levelFill.style.width = "0%";
+        levelPct.textContent = "0%";
+        pktRateEl.textContent = "0 pkt/s";
+        toggleBtn.textContent = "▶ 開始從手機收聽";
+        toggleBtn.classList.remove("active");
+        setBadge(audioBadge, "待命中", "");
+        if (audioCtx && audioCtx.state !== "closed") {
+          try { audioCtx.suspend().catch(() => {}); } catch (_) {}
+          mCtx.textContent = "已暫停";
+        }
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        if (listening) {
+          stopListening();
+        } else {
+          startListening();
+        }
+      });
+
+      gainSlider.addEventListener("input", () => {
+        const val = Number(gainSlider.value);
+        gainVal.textContent = val + "%";
+        if (gainNode) {
+          gainNode.gain.value = val / 100;
+        }
+      });
+
+      document.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          targetLeadSec = Number(btn.getAttribute("data-lead")) || 0.05;
+          jitterLabel.textContent = Math.round(targetLeadSec * 1000) + " ms";
+          if (audioCtx) {
+            nextPlayTime = audioCtx.currentTime + targetLeadSec;
+          }
+        });
+      });
+
+      async function setServerMode(targetMode) {
+        modeFeedback.className = "";
+        if (targetMode === "ai_denoise" && !isEnrolled) {
+          modeFeedback.textContent = "後端尚未註冊聲紋，請先在原本 Flutter App 完成聲紋註冊後再切到 AI 降噪。";
+          modeFeedback.className = "err";
+          return;
+        }
+        try {
+          const resp = await fetch("/api/v1/mode", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: targetMode }),
+          });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const data = await resp.json();
+          updateModeButtons(data.mode);
+          modeFeedback.textContent =
+            data.mode === "ai_denoise"
+              ? "已切換為 AI 聲紋降噪。"
+              : "已切換為原音直通 (Bypass)。";
+        } catch (err) {
+          modeFeedback.textContent = `切換失敗：${err.message}`;
+          modeFeedback.className = "err";
+        }
+      }
+
+      btnBypass.addEventListener("click", () => setServerMode("bypass"));
+      btnAi.addEventListener("click", () => setServerMode("ai_denoise"));
+
+      function updateModeButtons(mode) {
+        const isAi = mode === "ai_denoise";
+        btnBypass.classList.toggle("active", !isAi);
+        btnAi.classList.toggle("active", isAi);
+        mMode.textContent = isAi ? "AI 降噪" : "Bypass 直通";
+      }
+
+      function updateThresholdUi(low, high) {
+        currentSimLow = Number(low);
+        currentSimHigh = Number(high);
+        const lowPct = Math.round(currentSimLow * 100);
+        const highPct = Math.round(currentSimHigh * 100);
+        simSlider.value = String(lowPct);
+        simThreshVal.textContent = `${lowPct}% / ${highPct}%`;
+        document.querySelectorAll(".thresh-btn").forEach((b) => {
+          const bLow = Number(b.getAttribute("data-low"));
+          b.classList.toggle("active", Math.abs(bLow - currentSimLow) < 0.005);
+        });
+      }
+
+      async function loadThresholds() {
+        try {
+          const resp = await fetch("/api/v1/tse/thresholds");
+          if (!resp.ok) return;
+          const data = await resp.json();
+          if (typeof data.sim_low === "number" && typeof data.sim_high === "number") {
+            updateThresholdUi(data.sim_low, data.sim_high);
+          }
+        } catch (_) {}
+      }
+
+      async function applyThresholds(low, high) {
+        updateThresholdUi(low, high);
+        try {
+          const resp = await fetch("/api/v1/tse/thresholds", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sim_low: low, sim_high: high }),
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          updateThresholdUi(data.sim_low, data.sim_high);
+        } catch (err) {
+          modeFeedback.textContent = `門檻更新失敗：${err.message}`;
+          modeFeedback.className = "err";
+        }
+      }
+
+      document.querySelectorAll(".thresh-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const low = Number(btn.getAttribute("data-low"));
+          const high = Number(btn.getAttribute("data-high"));
+          applyThresholds(low, high);
+        });
+      });
+
+      simSlider.addEventListener("input", () => {
+        const low = Number(simSlider.value) / 100;
+        const high = Math.min(0.90, Number((low + 0.14).toFixed(2)));
+        updateThresholdUi(low, high);
+        if (simDebounceTimer) clearTimeout(simDebounceTimer);
+        simDebounceTimer = setTimeout(() => applyThresholds(low, high), 150);
+      });
+
+      simSlider.addEventListener("change", () => {
+        if (simDebounceTimer) {
+          clearTimeout(simDebounceTimer);
+          simDebounceTimer = null;
+        }
+        const low = Number(simSlider.value) / 100;
+        const high = Math.min(0.90, Number((low + 0.14).toFixed(2)));
+        applyThresholds(low, high);
+      });
+
+      function stopEnrollPolling() {
+        if (enrollPollTimer) {
+          clearInterval(enrollPollTimer);
+          enrollPollTimer = null;
+        }
+      }
+
+      async function pollEspEnrollStatus() {
+        try {
+          const resp = await fetch("/api/v1/enroll/esp32/status");
+          if (!resp.ok) return;
+          const payload = await resp.json();
+          const st = payload.enroll || {};
+          const pct = Math.min(100, Math.round(Number(st.progress || 0) * 100));
+          enrollFill.style.width = `${pct}%`;
+          enrollFeedback.textContent = st.message || "";
+          if (st.status === "recording" || st.status === "processing") {
+            btnEspEnroll.disabled = true;
+            btnEspEnroll.textContent =
+              st.status === "recording"
+                ? `錄製中 ${Number(st.collected_sec || 0).toFixed(1)} / ${Number(st.duration_sec || 6).toFixed(1)} 秒...`
+                : "抽取聲紋中...";
+            enrollFeedback.style.color = "#7DD3FC";
+          } else {
+            stopEnrollPolling();
+            btnEspEnroll.disabled = false;
+            btnEspEnroll.textContent = "用 ESP32 麥克風錄製聲紋（6 秒）";
+            enrollFeedback.style.color = st.status === "done"
+              ? "#4ADE80"
+              : (st.status === "error" ? "#F87171" : "#94A3B8");
+          }
+        } catch (_) {}
+      }
+
+      btnEspEnroll.addEventListener("click", async () => {
+        if (!espConnected) {
+          enrollFeedback.textContent = "ESP32-S3 尚未連線，無法錄製 INMP441 聲紋。";
+          enrollFeedback.style.color = "#F87171";
+          return;
+        }
+        try {
+          btnEspEnroll.disabled = true;
+          enrollFill.style.width = "0%";
+          enrollFeedback.style.color = "#7DD3FC";
+          const resp = await fetch("/api/v1/enroll/esp32", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ duration_sec: 6.0 }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.message || `HTTP ${resp.status}`);
+          }
+          enrollFeedback.textContent = (data.enroll && data.enroll.message) || "錄音已開始...";
+          stopEnrollPolling();
+          enrollPollTimer = setInterval(pollEspEnrollStatus, 250);
+        } catch (err) {
+          btnEspEnroll.disabled = false;
+          btnEspEnroll.textContent = "用 ESP32 麥克風錄製聲紋（6 秒）";
+          enrollFeedback.textContent = `啟動失敗：${err.message}`;
+          enrollFeedback.style.color = "#F87171";
+        }
+      });
+
+      function connectAppTelemetryWs() {
+        if (appReconnectTimer) {
+          clearTimeout(appReconnectTimer);
+          appReconnectTimer = null;
+        }
+        const ws = new WebSocket(`${wsBase}/ws/v1/app`);
+        appWs = ws;
+
+        ws.onmessage = (evt) => {
+          if (typeof evt.data !== "string") return;
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg.type !== "telemetry") return;
+            isEnrolled = Boolean(msg.enrolled);
+            espConnected = Boolean(msg.esp32_connected);
+            updateModeButtons(msg.mode);
+            mEnrolled.textContent = isEnrolled ? "已註冊" : "未註冊";
+            mSnr.textContent = `${Number(msg.delta_snr_db || 0).toFixed(1)} dB`;
+            mInf.textContent = `${Number(msg.inference_ms || 0).toFixed(1)} ms`;
+
+            const sim = Math.max(0, Math.min(1, Number(msg.speaker_similarity || 0)));
+            const spct = Math.round(sim * 100);
+            simPct.textContent = `${spct}% (${sim >= currentSimLow ? "放行" : "攔截"})`;
+            simFill.style.width = `${spct}%`;
+            simFill.style.background = sim >= currentSimLow
+              ? "linear-gradient(90deg, #22C55E, #4ADE80)"
+              : "#EF4444";
+
+            if (espConnected) {
+              setBadge(espBadge, "ESP32 連線中", "ok");
+            } else {
+              setBadge(espBadge, "ESP32 未連線", "");
+            }
+          } catch (_) {}
+        };
+
+        ws.onclose = () => {
+          if (appWs !== ws) return;
+          appWs = null;
+          setBadge(espBadge, "後端重連中", "warn");
+          appReconnectTimer = setTimeout(connectAppTelemetryWs, RECONNECT_APP_MS);
+        };
+      }
+
+      setInterval(() => {
+        pktRateEl.textContent = `${windowPackets} pkt/s`;
+        windowPackets = 0;
+      }, 1000);
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && listening) {
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          requestWakeLock();
+        }
+      });
+
+      loadThresholds();
+      connectAppTelemetryWs();
+    })();
+  </script>
+</body>
+</html>

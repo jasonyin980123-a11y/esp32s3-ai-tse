@@ -1,0 +1,19 @@
+# Python & Virtual Environment (self-contained local install)
+.venv/
+.python/
+.tools/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Downloaded / compiled model caches (regenerated via setup_backend.ps1)
+models/speechbrain_ecapa/
+models/*.onnx
+models/*.onnx.data
+models/*.pt
+models/*.pth
+cache/
+recordings/
+*.wav
+*.log

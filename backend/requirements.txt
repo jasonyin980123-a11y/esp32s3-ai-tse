@@ -1,0 +1,39 @@
+# 『聲』臨其『靜』—— 後端依賴套件清單 (Python 3.10 + CUDA 12.1 + MX350 sm_61 相容鎖定)
+# 注意：PyTorch 2.5.1+cu121 與 onnxruntime-gpu 1.21.1 明確支援 NVIDIA GeForce MX350 (Pascal sm_61)
+#       且無需手動安裝數 GB 的系統版 CUDA Toolkit / cuDNN（由 nvidia-*-cu12 與 torch\lib 提供 DLL）。
+
+--extra-index-url https://download.pytorch.org/whl/cu121
+
+# Web 框架與非同步 WebSocket 伺服器
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+websockets==14.1
+python-multipart==0.0.20
+
+# CUDA 12.1 深度學習核心（鎖定 2.5.1+cu121 以完整支援 MX350 sm_61 及 SpeechBrain torchaudio API）
+torch==2.5.1+cu121
+torchaudio==2.5.1+cu121
+
+# ONNX Runtime GPU (CUDA 12 + cuDNN 9 + preload_dlls()，<= 1.26.0 保留 Pascal sm_61 支援)
+onnxruntime-gpu==1.21.1
+nvidia-cuda-runtime-cu12>=12.1,<13.0
+nvidia-cublas-cu12>=12.1,<13.0
+nvidia-cudnn-cu12>=9.1,<10.0
+nvidia-cufft-cu12>=11.0,<12.0
+nvidia-cuda-nvrtc-cu12>=12.1,<13.0
+onnx>=1.16.0,<1.18.0
+onnxconverter-common>=1.14.0,<2.0.0
+
+# 語者聲紋抽取 (ECAPA-TDNN 192 維)
+speechbrain==1.0.3
+huggingface-hub>=0.24.0,<0.36.0
+
+# 音訊訊號處理與數值運算（鎖定 numpy 1.26.x 確保 librosa / scipy / speechbrain / onnx 零衝突）
+numpy==1.26.4
+scipy>=1.13.0,<1.15.0
+soundfile>=0.12.1,<0.14.0
+librosa>=0.10.2,<0.11.0
+
+# 測試與端對端驗證工具
+pytest>=8.3.0,<9.0.0
+httpx>=0.27.0,<0.29.0
